@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
   <title>Open Captain</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -145,11 +146,41 @@
         webLink = "https://app.captainteammanagement.com/reset-password?nonce=" + encodeURIComponent(nonce);
       }
 
-      document.getElementById("openBtn").href = deepLink;
-      document.getElementById("webBtn").href = webLink;
-      // Best-effort auto-open (some iOS versions block JS-driven custom-scheme
-      // redirects without a user gesture; the buttons are the manual fallback).
+      var openBtn = document.getElementById("openBtn");
+      var webBtn = document.getElementById("webBtn");
+      openBtn.href = deepLink;
+      webBtn.href = webLink;
+
+      // Make "Continue in Browser" the main (blue) button. Used on computers,
+      // and on phones when the app didn't open (not installed).
+      function preferBrowser() {
+        webBtn.className = "btn";
+        openBtn.className = "btn-secondary";
+        openBtn.parentNode.insertBefore(webBtn, openBtn);
+      }
+
+      var ua = navigator.userAgent || "";
+      // iPadOS reports a Mac user agent, so also check for touch.
+      var isPhoneOrTablet = /iPhone|iPad|iPod|Android/i.test(ua) ||
+        (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+
+      if (!isPhoneOrTablet) {
+        // Computer: the app can't open here, so go straight to the browser
+        // reset. Opening the page never uses up the reset; only saving a new
+        // password does, so this is safe even if an email scanner loads it.
+        preferBrowser();
+        try { window.location.replace(webLink); } catch (_) {}
+        return;
+      }
+
+      // Phone: try the app first (some iOS versions block JS-driven
+      // custom-scheme redirects without a user gesture; the buttons are the
+      // manual fallback). If the page is still showing shortly after, the app
+      // likely isn't installed, so promote "Continue in Browser".
       try { window.location.replace(deepLink); } catch (_) {}
+      setTimeout(function () {
+        if (!document.hidden) preferBrowser();
+      }, 1500);
     })();
   </script>
   <script src="/assets/holiday.js"></script>
