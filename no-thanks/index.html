@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>No problem – Captain Team Management</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 560px; margin: 0 auto; padding: 64px 20px; color: #1a1a1a; line-height: 1.6; }
+    h1 { font-size: 26px; font-weight: 900; margin: 0 0 10px; }
+    p { font-size: 15px; color: #444; margin: 0 0 12px; }
+    .sign { color: #1a1a1a; font-weight: 700; }
+    .muted { color: #888; font-size: 13px; margin-top: 32px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <!-- Linked from the bottom of Tate's outreach emails. Opening it puts this
+       address on the permanent do-not-contact list (server function
+       "no-thanks"; the code in the link is random and only works for one
+       person). No sign-in, nothing to click. -->
+  <div id="working"><p>One moment…</p></div>
+
+  <div id="done" class="hidden">
+    <h1>Got it, I won't reach out again.</h1>
+    <p>Thanks for your time, and good luck this season.</p>
+    <p class="sign">— Tate</p>
+  </div>
+
+  <div id="failed" class="hidden">
+    <h1>Sorry, that didn't go through.</h1>
+    <p>Please try the link again, or just reply to my email with "no thanks" and I'll take care of it.</p>
+    <p class="sign">— Tate</p>
+  </div>
+
+  <p class="muted">Captain Team Management LLC</p>
+
+  <script>
+    (function () {
+      var m = (window.location.search || "").match(/[?&]c=([a-fA-F0-9]{16})(?:&|$)/);
+      var local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+      // Live site → prod; a local preview → dev (testing only).
+      var fn = local
+        ? "https://fqtqkoawzgikthephacf.supabase.co/functions/v1/no-thanks"
+        : "https://vxsflbevycbqsbyruxix.supabase.co/functions/v1/no-thanks";
+      function show(id) {
+        document.getElementById("working").className = "hidden";
+        document.getElementById(id).className = "";
+      }
+      if (!m) { show("failed"); return; }
+      fetch(fn, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ c: m[1].toLowerCase() })
+      })
+        .then(function (r) { show(r.ok ? "done" : "failed"); })
+        .catch(function () { show("failed"); });
+    })();
+  </script>
+</body>
+</html>
